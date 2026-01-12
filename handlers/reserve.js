@@ -241,6 +241,46 @@ export default function registerReserveHandlers(app, pool) {
       return;
     }
 
+    // 過去の予約チェック
+    const now = new Date();
+    // 日本時間に調整 (UTC+9)
+    const jstOffset = 9 * 60 * 60 * 1000;
+    const jstNow = new Date(now.getTime() + jstOffset);
+    
+    // 予約開始日時を生成 (date: YYYY-MM-DD, startTime: HH:mm)
+    const [startHours, startMinutes] = startTime.split(':').map(Number);
+    const reservationStart = new Date(date);
+    reservationStart.setUTCHours(startHours, startMinutes, 0, 0);
+
+    if (reservationStart < jstNow) {
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          title: {
+            "type": "plain_text",
+            "text": "予約エラー",
+            "emoji": true
+          },
+          close: {
+            "type": "plain_text",
+            "text": "閉じる",
+            "emoji": true
+          },
+          blocks: [
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "過去の日時で予約することはできません。現在時刻より後の時間を指定してください。"
+              }
+            }
+          ]
+        }
+      });
+      return;
+    }
+
     try {
       // 重複チェック
       const checkOverlapQuery = `
