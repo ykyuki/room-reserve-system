@@ -495,7 +495,34 @@ app.view('reserve_modal', async ({ ack, body, view, client, logger }) => {
     endTime = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
   }
 
+  // 入力チェック
+  if (!startTime || !endTime) {
+    await client.chat.postMessage({
+      channel: user,
+      text: '予約時間が正しく指定されていません。授業時間を選択するか、開始時間と所要時間の両方を入力してください。'
+    });
+    return;
+  }
+
   try {
+    // 重複チェック
+    const checkOverlapQuery = `
+      SELECT * FROM reservations 
+      WHERE date = $1 
+      AND NOT (end_time <= $2 OR start_time >= $3)
+    `;
+    const overlapResult = await pool.query(checkOverlapQuery, [date, startTime, endTime]);
+
+    if (overlapResult.rows.length > 0) {
+      // 重複がある場合
+      const existing = overlapResult.rows[0];
+      await client.chat.postMessage({
+        channel: user,
+        text: `すみません、その時間はすでに予約が入っています。\n重複した予約: ${existing.start_time} ～ ${existing.end_time} (${existing.purpose})`
+      });
+      return;
+    }
+
     const result = await pool.query(
       'INSERT INTO reservations (user_id, purpose, date, start_time, end_time) VALUES ($1, $2, $3, $4, $5) RETURNING *',
       [user, purpose, date, startTime, endTime]
