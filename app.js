@@ -453,13 +453,52 @@ app.view('reserve_modal', async ({ ack, body, view, client, logger }) => {
   const purpose = values.purpose_block.purpose_select.selected_option?.value;
   const date = values.date_block.datepicker_action.selected_date;
   const period = values.period_block.period_select.selected_option?.value || null;
-  const startTime = values.time_block.timepicker_action.selected_time || null;
-  const duration = values.time_block.duration_select.selected_option?.value || null;
+  const customStartTime = values.time_block.timepicker_action.selected_time || null;
+  const durationText = values.time_block.duration_select.selected_option?.value || null;
+
+  let startTime = null;
+  let endTime = null;
+
+  // 授業時間のマッピング
+  const periodMap = {
+    '1限': { start: '09:00', end: '10:30' },
+    '2限': { start: '10:45', end: '12:15' },
+    '昼休み': { start: '12:15', end: '13:15' },
+    '3限': { start: '13:15', end: '14:45' },
+    '4限': { start: '15:00', end: '16:30' },
+    '5限': { start: '16:45', end: '18:15' },
+    '6限': { start: '18:25', end: '19:55' },
+    '7限': { start: '20:05', end: '21:35' }
+  };
+
+  if (period && periodMap[period]) {
+    // 授業時間が優先
+    startTime = periodMap[period].start;
+    endTime = periodMap[period].end;
+  } else if (customStartTime && durationText) {
+    // 時間で指定する場合
+    startTime = customStartTime;
+    
+    // 終了時間の計算
+    const [hours, minutes] = customStartTime.split(':').map(Number);
+    const startDate = new Date();
+    startDate.setHours(hours, minutes, 0, 0);
+
+    let durationMinutes = 60; // デフォルト1時間
+    if (durationText.includes('分')) {
+      durationMinutes = parseInt(durationText);
+    } else if (durationText.includes('時間')) {
+      durationMinutes = parseFloat(durationText) * 60;
+    }
+
+    const endDate = new Date(startDate.getTime() + durationMinutes * 60000);
+    endTime = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
+  }
 
   try {
     const result = await pool.query(
-      'INSERT INTO reservations (user_id, purpose, date, period, start_time, duration) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
-      [user, purpose, date, period, startTime, duration]
+      'INSERT INTO reservations (user_id, purpose, date, start_time, end_time) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [user, purpose, date, startTime, endTime]
     );
     
     logger.info('Reservation saved:', result.rows[0]);
@@ -467,7 +506,7 @@ app.view('reserve_modal', async ({ ack, body, view, client, logger }) => {
     // ユーザーに完了通知を送信（オプション）
     await client.chat.postMessage({
       channel: user,
-      text: `予約が完了しました！\n日付: ${date}\n目的: ${purpose}`
+      text: `予約が完了しました！\n日付: ${date}\n時間: ${startTime} ～ ${endTime}\n目的: ${purpose}`
     });
   } catch (error) {
     logger.error('Database error:', error);
