@@ -1,10 +1,19 @@
+import 'dotenv/config';
 import { App } from '@slack/bolt';
+import pkg from 'pg';
+const { Pool } = pkg;
 
 /**
  * This sample Slack application uses Socket Mode.
  * For the companion getting started setup guide, see:
  * https://docs.slack.dev/tools/bolt-js/getting-started/
  */
+
+// PostgreSQL connection pool
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
+});
 
 // Initializes your app with your bot token and app token
 const app = new App({
@@ -106,7 +115,7 @@ app.action('reserve', async ({ body, ack, client }) => {
     trigger_id: body.trigger_id,
     view: {
       type: 'modal',
-      callback_id: 'view_1',
+      callback_id: 'reserve_modal',
       title: {
         "type": "plain_text",
         "text": "局室スタジオ予約",
@@ -125,6 +134,7 @@ app.action('reserve', async ({ body, ack, client }) => {
       blocks: [
         {
           "type": "input",
+          "block_id": "purpose_block",
           "element": {
             "type": "static_select",
             "placeholder": {
@@ -139,7 +149,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "収録",
                   "emoji": true
                 },
-                "value": "value-0"
+                "value": "収録"
               },
               {
                 "text": {
@@ -147,7 +157,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "放送",
                   "emoji": true
                 },
-                "value": "value-1"
+                "value": "放送"
               },
               {
                 "text": {
@@ -155,7 +165,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "定放練",
                   "emoji": true
                 },
-                "value": "value-2"
+                "value": "定放練"
               },
               {
                 "text": {
@@ -163,7 +173,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "打ち合わせ",
                   "emoji": true
                 },
-                "value": "value-3"
+                "value": "打ち合わせ"
               },
               {
                 "text": {
@@ -171,7 +181,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "研修",
                   "emoji": true
                 },
-                "value": "value-4"
+                "value": "研修"
               },
               {
                 "text": {
@@ -179,7 +189,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "反省会",
                   "emoji": true
                 },
-                "value": "value-5"
+                "value": "反省会"
               },
               {
                 "text": {
@@ -187,10 +197,10 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "私用",
                   "emoji": true
                 },
-                "value": "value-6"
+                "value": "私用"
               }
             ],
-            "action_id": "static_select-action"
+            "action_id": "purpose_select"
           },
           "label": {
             "type": "plain_text",
@@ -204,6 +214,7 @@ app.action('reserve', async ({ body, ack, client }) => {
         },
         {
           "type": "input",
+          "block_id": "date_block",
           "element": {
             "type": "datepicker",
             "placeholder": {
@@ -211,7 +222,7 @@ app.action('reserve', async ({ body, ack, client }) => {
               "text": "選択してください",
               "emoji": true
             },
-            "action_id": "datepicker-action"
+            "action_id": "datepicker_action"
           },
           "label": {
             "type": "plain_text",
@@ -232,6 +243,7 @@ app.action('reserve', async ({ body, ack, client }) => {
         },
         {
           "type": "input",
+          "block_id": "period_block",
           "element": {
             "type": "static_select",
             "placeholder": {
@@ -246,7 +258,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "1限",
                   "emoji": true
                 },
-                "value": "value-0"
+                "value": "1限"
               },
               {
                 "text": {
@@ -254,7 +266,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "2限",
                   "emoji": true
                 },
-                "value": "value-1"
+                "value": "2限"
               },
               {
                 "text": {
@@ -262,7 +274,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "昼休み",
                   "emoji": true
                 },
-                "value": "value-2"
+                "value": "昼休み"
               },
               {
                 "text": {
@@ -270,7 +282,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "3限",
                   "emoji": true
                 },
-                "value": "value-3"
+                "value": "3限"
               },
               {
                 "text": {
@@ -278,7 +290,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "4限",
                   "emoji": true
                 },
-                "value": "value-4"
+                "value": "4限"
               },
               {
                 "text": {
@@ -286,7 +298,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "5限",
                   "emoji": true
                 },
-                "value": "value-5"
+                "value": "5限"
               },
               {
                 "text": {
@@ -294,7 +306,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "6限",
                   "emoji": true
                 },
-                "value": "value-6"
+                "value": "6限"
               },
               {
                 "text": {
@@ -302,17 +314,17 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "text": "7限",
                   "emoji": true
                 },
-                "value": "value-7"
+                "value": "7限"
               }
             ],
-            "action_id": "static_select-action2"
+            "action_id": "period_select"
           },
           "label": {
             "type": "plain_text",
             "text": "授業時間で指定する",
             "emoji": true
           },
-          "optional": false
+          "optional": true
         },
         {
           "type": "section",
@@ -323,6 +335,7 @@ app.action('reserve', async ({ body, ack, client }) => {
         },
         {
           "type": "actions",
+          "block_id": "time_block",
           "elements": [
             {
               "type": "timepicker",
@@ -330,7 +343,8 @@ app.action('reserve', async ({ body, ack, client }) => {
                 "type": "plain_text",
                 "text": "選択してください",
                 "emoji": true
-              }
+              },
+              "action_id": "timepicker_action"
             },
             {
               "type": "static_select",
@@ -346,7 +360,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "15分",
                     "emoji": true
                   },
-                  "value": "value-0"
+                  "value": "15分"
                 },
                 {
                   "text": {
@@ -354,7 +368,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "30分",
                     "emoji": true
                   },
-                  "value": "value-1"
+                  "value": "30分"
                 },
                 {
                   "text": {
@@ -362,7 +376,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "1時間",
                     "emoji": true
                   },
-                  "value": "value-2"
+                  "value": "1時間"
                 },
                 {
                   "text": {
@@ -370,7 +384,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "1.5時間",
                     "emoji": true
                   },
-                  "value": "value-3"
+                  "value": "1.5時間"
                 },
                 {
                   "text": {
@@ -378,7 +392,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "2時間",
                     "emoji": true
                   },
-                  "value": "value-4"
+                  "value": "2時間"
                 },
                 {
                   "text": {
@@ -386,7 +400,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "3時間",
                     "emoji": true
                   },
-                  "value": "value-5"
+                  "value": "3時間"
                 },
                 {
                   "text": {
@@ -394,7 +408,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "4時間",
                     "emoji": true
                   },
-                  "value": "value-6"
+                  "value": "4時間"
                 },
                 {
                   "text": {
@@ -402,7 +416,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "5時間",
                     "emoji": true
                   },
-                  "value": "value-7"
+                  "value": "5時間"
                 },
                 {
                   "text": {
@@ -410,7 +424,7 @@ app.action('reserve', async ({ body, ack, client }) => {
                     "text": "6時間",
                     "emoji": true
                   },
-                  "value": "value-8"
+                  "value": "6時間"
                 }
               ],
               "initial_option": {
@@ -418,15 +432,51 @@ app.action('reserve', async ({ body, ack, client }) => {
                   "type": "plain_text",
                   "text": "1時間"
                 },
-                "value": "value-2"
+                "value": "1時間"
               },
-              "action_id": "static_select-action2"
+              "action_id": "duration_select"
             }
           ]
         }
       ]
     }
   })
+});
+
+app.view('reserve_modal', async ({ ack, body, view, client, logger }) => {
+  // 承認
+  await ack();
+
+  const user = body.user.id;
+  const values = view.state.values;
+  
+  const purpose = values.purpose_block.purpose_select.selected_option?.value;
+  const date = values.date_block.datepicker_action.selected_date;
+  const period = values.period_block.period_select.selected_option?.value || null;
+  const startTime = values.time_block.timepicker_action.selected_time || null;
+  const duration = values.time_block.duration_select.selected_option?.value || null;
+
+  try {
+    const result = await pool.query(
+      'INSERT INTO reservations (user_id, purpose, date, period, start_time, duration) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+      [user, purpose, date, period, startTime, duration]
+    );
+    
+    logger.info('Reservation saved:', result.rows[0]);
+
+    // ユーザーに完了通知を送信（オプション）
+    await client.chat.postMessage({
+      channel: user,
+      text: `予約が完了しました！\n日付: ${date}\n目的: ${purpose}`
+    });
+  } catch (error) {
+    logger.error('Database error:', error);
+    // エラー通知を送信
+    await client.chat.postMessage({
+      channel: user,
+      text: '申し訳ありません、予約の保存中にエラーが発生しました。'
+    });
+  }
 });
 
 (async () => {
