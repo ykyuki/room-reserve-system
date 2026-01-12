@@ -1,0 +1,347 @@
+export default function registerReserveHandlers(app, pool) {
+  app.action('reserve', async ({ body, ack, client }) => {
+    // Acknowledge the action
+    await ack();
+    await client.views.open({
+      trigger_id: body.trigger_id,
+      view: {
+        type: 'modal',
+        callback_id: 'reserve_modal',
+        title: {
+          "type": "plain_text",
+          "text": "局室スタジオ予約",
+          "emoji": true
+        },
+        submit: {
+          "type": "plain_text",
+          "text": "予約する",
+          "emoji": true
+        },
+        close: {
+          "type": "plain_text",
+          "text": "キャンセル",
+          "emoji": true
+        },
+        blocks: [
+          {
+            "type": "input",
+            "block_id": "purpose_block",
+            "element": {
+              "type": "static_select",
+              "placeholder": {
+                "type": "plain_text",
+                "text": "選択してください",
+                "emoji": true
+              },
+              "options": [
+                { "text": { "type": "plain_text", "text": "収録", "emoji": true }, "value": "収録" },
+                { "text": { "type": "plain_text", "text": "放送", "emoji": true }, "value": "放送" },
+                { "text": { "type": "plain_text", "text": "定放練", "emoji": true }, "value": "定放練" },
+                { "text": { "type": "plain_text", "text": "打ち合わせ", "emoji": true }, "value": "打ち合わせ" },
+                { "text": { "type": "plain_text", "text": "研修", "emoji": true }, "value": "研修" },
+                { "text": { "type": "plain_text", "text": "反省会", "emoji": true }, "value": "反省会" },
+                { "text": { "type": "plain_text", "text": "私用", "emoji": true }, "value": "私用" }
+              ],
+              "action_id": "purpose_select"
+            },
+            "label": {
+              "type": "plain_text",
+              "text": "使用目的",
+              "emoji": true
+            },
+            "optional": false
+          },
+          { "type": "divider" },
+          {
+            "type": "input",
+            "block_id": "date_block",
+            "element": {
+              "type": "datepicker",
+              "placeholder": {
+                "type": "plain_text",
+                "text": "選択してください",
+                "emoji": true
+              },
+              "action_id": "datepicker_action"
+            },
+            "label": {
+              "type": "plain_text",
+              "text": "日付",
+              "emoji": true
+            },
+            "optional": false
+          },
+          { "type": "divider" },
+          {
+            "type": "section",
+            "text": {
+              "type": "mrkdwn",
+              "text": "授業時間(n時間目)または時間の *どちらかを入力* してください。"
+            }
+          },
+          {
+            "type": "input",
+            "block_id": "period_block",
+            "element": {
+              "type": "static_select",
+              "placeholder": {
+                "type": "plain_text",
+                "text": "選択してください",
+                "emoji": true
+              },
+              "options": [
+                { "text": { "type": "plain_text", "text": "1限", "emoji": true }, "value": "1限" },
+                { "text": { "type": "plain_text", "text": "2限", "emoji": true }, "value": "2限" },
+                { "text": { "type": "plain_text", "text": "昼休み", "emoji": true }, "value": "昼休み" },
+                { "text": { "type": "plain_text", "text": "3限", "emoji": true }, "value": "3限" },
+                { "text": { "type": "plain_text", "text": "4限", "emoji": true }, "value": "4限" },
+                { "text": { "type": "plain_text", "text": "5限", "emoji": true }, "value": "5限" },
+                { "text": { "type": "plain_text", "text": "6限", "emoji": true }, "value": "6限" },
+                { "text": { "type": "plain_text", "text": "7限", "emoji": true }, "value": "7限" }
+              ],
+              "action_id": "period_select"
+            },
+            "label": {
+              "type": "plain_text",
+              "text": "授業時間で指定する",
+              "emoji": true
+            },
+            "optional": true
+          },
+          {
+            "type": "section",
+            "text": {
+              "type": "mrkdwn",
+              "text": "*時間で指定する* \n 何時から何時間使用するか選択してください"
+            }
+          },
+          {
+            "type": "actions",
+            "block_id": "time_block",
+            "elements": [
+              {
+                "type": "timepicker",
+                "placeholder": {
+                  "type": "plain_text",
+                  "text": "選択してください",
+                  "emoji": true
+                },
+                "action_id": "timepicker_action"
+              },
+              {
+                "type": "static_select",
+                "placeholder": {
+                  "type": "plain_text",
+                  "text": "選択してください",
+                  "emoji": true
+                },
+                "options": [
+                  { "text": { "type": "plain_text", "text": "15分", "emoji": true }, "value": "15分" },
+                  { "text": { "type": "plain_text", "text": "30分", "emoji": true }, "value": "30分" },
+                  { "text": { "type": "plain_text", "text": "1時間", "emoji": true }, "value": "1時間" },
+                  { "text": { "type": "plain_text", "text": "1.5時間", "emoji": true }, "value": "1.5時間" },
+                  { "text": { "type": "plain_text", "text": "2時間", "emoji": true }, "value": "2時間" },
+                  { "text": { "type": "plain_text", "text": "3時間", "emoji": true }, "value": "3時間" },
+                  { "text": { "type": "plain_text", "text": "4時間", "emoji": true }, "value": "4時間" },
+                  { "text": { "type": "plain_text", "text": "5時間", "emoji": true }, "value": "5時間" },
+                  { "text": { "type": "plain_text", "text": "6時間", "emoji": true }, "value": "6時間" }
+                ],
+                "initial_option": {
+                  "text": { "type": "plain_text", "text": "1時間" },
+                  "value": "1時間"
+                },
+                "action_id": "duration_select"
+              }
+            ]
+          }
+        ]
+      }
+    })
+  });
+
+  app.view('reserve_modal', async ({ ack, body, view, client, logger }) => {
+    // 承認
+    await ack();
+
+    const user = body.user.id;
+    const values = view.state.values;
+    
+    const purpose = values.purpose_block.purpose_select.selected_option?.value;
+    const date = values.date_block.datepicker_action.selected_date;
+    const period = values.period_block.period_select.selected_option?.value || null;
+    const customStartTime = values.time_block.timepicker_action.selected_time || null;
+    const durationText = values.time_block.duration_select.selected_option?.value || null;
+
+    let startTime = null;
+    let endTime = null;
+
+    // 授業時間のマッピング
+    const periodMap = {
+      '1限': { start: '09:00', end: '10:30' },
+      '2限': { start: '10:45', end: '12:15' },
+      '昼休み': { start: '12:15', end: '13:15' },
+      '3限': { start: '13:15', end: '14:45' },
+      '4限': { start: '15:00', end: '16:30' },
+      '5限': { start: '16:45', end: '18:15' },
+      '6限': { start: '18:25', end: '19:55' },
+      '7限': { start: '20:05', end: '21:35' }
+    };
+
+    if (period && periodMap[period]) {
+      // 授業時間が優先
+      startTime = periodMap[period].start;
+      endTime = periodMap[period].end;
+    } else if (customStartTime && durationText) {
+      // 時間で指定する場合
+      startTime = customStartTime;
+      
+      // 終了時間の計算
+      const [hours, minutes] = customStartTime.split(':').map(Number);
+      const startDate = new Date();
+      startDate.setHours(hours, minutes, 0, 0);
+
+      let durationMinutes = 60; // デフォルト1時間
+      if (durationText.includes('分')) {
+        durationMinutes = parseInt(durationText);
+      } else if (durationText.includes('時間')) {
+        durationMinutes = parseFloat(durationText) * 60;
+      }
+
+      const endDate = new Date(startDate.getTime() + durationMinutes * 60000);
+      endTime = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // 入力チェック
+    if (!startTime || !endTime) {
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          title: {
+            "type": "plain_text",
+            "text": "入力エラー",
+            "emoji": true
+          },
+          close: {
+            "type": "plain_text",
+            "text": "閉じる",
+            "emoji": true
+          },
+          blocks: [
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "予約時間が正しく指定されていません。授業時間を選択するか、開始時間と所要時間の両方を入力してください。"
+              }
+            }
+          ]
+        }
+      });
+      return;
+    }
+
+    try {
+      // 重複チェック
+      const checkOverlapQuery = `
+        SELECT * FROM reservations 
+        WHERE date = $1 
+        AND NOT (end_time <= $2 OR start_time >= $3)
+      `;
+      const overlapResult = await pool.query(checkOverlapQuery, [date, startTime, endTime]);
+
+      if (overlapResult.rows.length > 0) {
+        // 重複がある場合
+        const existing = overlapResult.rows[0];
+        await client.views.open({
+          trigger_id: body.trigger_id,
+          view: {
+            type: 'modal',
+            title: {
+              "type": "plain_text",
+              "text": "予約エラー",
+              "emoji": true
+            },
+            close: {
+              "type": "plain_text",
+              "text": "閉じる",
+              "emoji": true
+            },
+            blocks: [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": `すみません、その時間はすでに予約が入っています。\n\n*重複した予約:*\n${existing.start_time.substring(0, 5)} ～ ${existing.end_time.substring(0, 5)} (${existing.purpose})`
+                }
+              }
+            ]
+          }
+        });
+        return;
+      }
+
+      const result = await pool.query(
+        'INSERT INTO reservations (user_id, purpose, date, start_time, end_time) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+        [user, purpose, date, startTime, endTime]
+      );
+      
+      logger.info('Reservation saved:', result.rows[0]);
+
+      // ユーザーに完了通知をモーダルで表示
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          title: {
+            "type": "plain_text",
+            "text": "予約完了",
+            "emoji": true
+          },
+          close: {
+            "type": "plain_text",
+            "text": "閉じる",
+            "emoji": true
+          },
+          blocks: [
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": `*予約が完了しました！*\n\n*日付:* ${date}\n*時間:* ${startTime} ～ ${endTime}\n*目的:* ${purpose}`
+              }
+            }
+          ]
+        }
+      });
+    } catch (error) {
+      logger.error('Database error:', error);
+      // エラー通知をモーダルで表示
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          title: {
+            "type": "plain_text",
+            "text": "システムエラー",
+            "emoji": true
+          },
+          close: {
+            "type": "plain_text",
+            "text": "閉じる",
+            "emoji": true
+          },
+          blocks: [
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "申し訳ありません、予約の保存中にエラーが発生しました。"
+              }
+            }
+          ]
+        }
+      });
+    }
+  });
+}
